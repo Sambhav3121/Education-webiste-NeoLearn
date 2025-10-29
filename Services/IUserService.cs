@@ -13,5 +13,7 @@ namespace Neo.Services
         Task LogoutUserAsync(Guid userId);
         Task<UserProfileDto> GetUserProfileAsync(Guid userId);
         Task<UserProfileDto> EditUserProfileAsync(Guid userId, EditUserProfileDto editDto);
+        Task<IEnumerable<User>> GetAllUsersAsync();
+
     }
 }

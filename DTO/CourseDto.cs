@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace Neo.DTO
 {
     public class CourseDto
@@ -7,6 +5,5 @@ namespace Neo.DTO
         public int Id { get; set; }
         public string Title { get; set; }
         public string Description { get; set; }
-        public List<CourseVideoDto> Videos { get; set; } = new List<CourseVideoDto>();
     }
 }

@@ -1,10 +1,11 @@
-using Neo.Models;
-using Neo.Data;
-using Neo.DTO;
-using Microsoft.EntityFrameworkCore;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using Neo.Data;
+using Neo.DTO;
+using Neo.Models;
 
 namespace Neo.BLL
 {
@@ -17,81 +18,74 @@ namespace Neo.BLL
             _context = context;
         }
 
-        public async Task<CourseDto> CreateCourseAsync(CreateCourseDto dto)
+        // ✅ Create a new course with creator info
+        public async Task<CourseDto> CreateCourseAsync(CreateCourseDto dto, Guid createdBy)
         {
             var course = new Course
             {
                 Title = dto.Title,
-                Description = dto.Description
+                Description = dto.Description,
+                CreatedBy = createdBy
             };
+
             _context.Courses.Add(course);
             await _context.SaveChangesAsync();
+
             return new CourseDto
             {
                 Id = course.Id,
                 Title = course.Title,
-                Description = course.Description,
-                Videos = new List<CourseVideoDto>()
+                Description = course.Description
             };
         }
 
         public async Task<CourseDto> GetCourseByIdAsync(int id)
         {
-            var course = await _context.Courses.Include(c => c.Videos).FirstOrDefaultAsync(c => c.Id == id);
+            var course = await _context.Courses.FirstOrDefaultAsync(c => c.Id == id);
             if (course == null) return null;
+
             return new CourseDto
             {
                 Id = course.Id,
                 Title = course.Title,
-                Description = course.Description,
-                Videos = course.Videos.Select(v => new CourseVideoDto
-                {
-                    Id = v.Id,
-                    VideoUrl = v.VideoUrl,
-                    Description = v.Description
-                }).ToList()
+                Description = course.Description
             };
         }
 
         public async Task<List<CourseDto>> GetAllCoursesAsync()
         {
-            return await _context.Courses.Include(c => c.Videos)
+            return await _context.Courses
                 .Select(c => new CourseDto
                 {
                     Id = c.Id,
                     Title = c.Title,
-                    Description = c.Description,
-                    Videos = c.Videos.Select(v => new CourseVideoDto
-                    {
-                        Id = v.Id,
-                        VideoUrl = v.VideoUrl,
-                        Description = v.Description
-                    }).ToList()
-                }).ToListAsync();
+                    Description = c.Description
+                })
+                .ToListAsync();
+        }
+
+        // ✅ Filter courses created by specific teacher/admin
+        public async Task<List<CourseDto>> GetCoursesByTeacherAsync(Guid teacherId)
+        {
+            return await _context.Courses
+                .Where(c => c.CreatedBy == teacherId)
+                .Select(c => new CourseDto
+                {
+                    Id = c.Id,
+                    Title = c.Title,
+                    Description = c.Description
+                })
+                .ToListAsync();
         }
 
         public async Task<bool> DeleteCourseAsync(int id)
         {
             var course = await _context.Courses.FindAsync(id);
             if (course == null) return false;
+
             _context.Courses.Remove(course);
             await _context.SaveChangesAsync();
             return true;
-        }
-
-        public async Task<CourseVideoDto> AddVideoAsync(int courseId, AddVideoDto dto)
-        {
-            var course = await _context.Courses.Include(c => c.Videos).FirstOrDefaultAsync(c => c.Id == courseId);
-            if (course == null) return null;
-            var video = new CourseVideo { VideoUrl = dto.VideoUrl, Description = dto.Description, CourseId = courseId };
-            course.Videos.Add(video);
-            await _context.SaveChangesAsync();
-            return new CourseVideoDto
-            {
-                Id = video.Id,
-                VideoUrl = video.VideoUrl,
-                Description = video.Description
-            };
         }
     }
 }
